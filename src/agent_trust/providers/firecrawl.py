@@ -29,8 +29,12 @@ class FirecrawlAdapter(ProviderAdapter):
     """
 
     name = "firecrawl"
-    cost_per_unit_usd = 0.0032  # $16/mo for 5,000 credits, 1 credit per scrape
-    pricing_ref = "https://www.firecrawl.dev/pricing, verified 2026-08-05 — approximate, derived from the Hobby plan's credit allowance"
+    # Hobby was 5,000 credits when this was 0.0032 ($16 / 5,000). The plan now
+    # includes 15,000, and the account's own usage endpoint
+    # (GET /v2/team/credit-usage) reported `planCredits: 15000` on 2026-12-21.
+    # Priced at the monthly-billed $19; billed annually it is $16 ($1.07/1k).
+    cost_per_unit_usd = 0.00127  # $19/mo for 15,000 credits, 1 credit per scrape
+    pricing_ref = "https://www.firecrawl.dev/pricing, verified 2026-12-21 — approximate, derived from the Hobby plan's credit allowance ($19/mo billed monthly, 15,000 credits, 1 credit per scrape)"
 
     def __init__(self) -> None:
         self._api_key = self.require_env(self.name, "FIRECRAWL_API_KEY")

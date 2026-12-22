@@ -13,13 +13,18 @@ class PerplexityAdapter(ProviderAdapter):
 
     The answer is normalized as the first result (empty url) so the judge can
     credit it; the cited sources follow as ordinary results. Cost is an
-    approximation: Sonar bills per request plus per token, so we record the
-    published per-request price plus a typical token cost.
+    approximation: Sonar bills per request plus per token, so one flat
+    per-call figure stands in for both. Since 2026-12-21 that figure is
+    measured, not read off a page: Perplexity's pricing page no longer lists
+    Sonar, and each response reports what the call was billed
+    (`usage.cost.total_cost`). The request fee in that field was $0.005
+    through 2026-09-29 and $0.0025 by 2026-11-18 (the 10-15 batch has both);
+    the 0.006 stored until 2026-12-21 described the earlier fee.
     """
 
     name = "perplexity"
-    cost_per_unit_usd = 0.006  # ~$5/1k requests + ~$1/M tokens at typical sizes
-    pricing_ref = "https://docs.perplexity.ai/getting-started/pricing, verified 2026-08-05 — approximate: $5/1k requests at the default low search context + ~$1/M tokens"
+    cost_per_unit_usd = 0.0038  # $0.0025 request fee + tokens, as billed on this suite
+    pricing_ref = "measured 2026-12-21, approximate — mean usage.cost.total_cost over 299 ok calls in six nightly batches, 2026-12-15 to 12-21, was $0.00384 ($0.0025 request fee at low search context, plus tokens); https://docs.perplexity.ai/getting-started/pricing no longer lists Sonar"
     # Perplexity enforces its per-minute tier quota in ~1-second slices
     # (measured 2026-08-12 on Tier 1: x-ratelimit-limit 3 on a 1s window), so
     # the runner's full-batch burst trips it even far under the documented

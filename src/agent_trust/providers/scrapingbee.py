@@ -17,8 +17,11 @@ class ScrapingBeeAdapter(ProviderAdapter):
     """
 
     name = "scrapingbee"
-    cost_per_unit_usd = 0.00127  # $19/mo for 75k credits; 5 credits per JS render
-    pricing_ref = "https://www.scrapingbee.com/pricing/, verified 2026-11-29 — approximate, derived from the Hobby plan's credit allowance, 5 credits per render_js request"
+    # Hobby was 75,000 credits when this was 0.00127. The plan now includes
+    # 100,000, and the usage endpoint reported `max_api_credit: 100000` for
+    # this account on 2026-12-21.
+    cost_per_unit_usd = 0.00095  # $19/mo for 100k credits; 5 credits per JS render
+    pricing_ref = "https://www.scrapingbee.com/pricing/, verified 2026-12-21 — approximate, derived from the Hobby plan's credit allowance ($19/mo, 100,000 credits), 5 credits per render_js request"
     # No `max_concurrency`. One was declared (4) from 2026-08-14 to 2026-11-29,
     # when the account's plan enforced 5 concurrent requests and the runner's
     # 8-way burst manufactured 429s. The account is now on Hobby, which allows

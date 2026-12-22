@@ -31,6 +31,20 @@ caveats:
      all; on plain factual lookups every provider scores near-perfect. The
      suite is weighted toward the discriminating types, and the per-task
      heatmap shows exactly where the gaps are."
+  # Exa was scored at $17/1k from 2026-08-05 and bills $7; perplexity at $6
+  # and bills about $3.80. Both adapters were corrected 2026-12-21 (PROJECT.md
+  # decisions log). Without this a reader sees exa climb several places
+  # overnight with no reason given. Remove it once the batches priced before
+  # the correction have left the served window.
+  - "Exa's and Perplexity's cost changed after 2026-12-21 — a correction to
+     the prices this benchmark stores, not a change in what either provider
+     charges. Batches through that date scored Exa at $17.00 per 1,000 calls;
+     Exa bills $7.00, with highlights for the first ten results included in
+     the search price. They scored Perplexity at $6.00; its responses report
+     about $3.80. Both scored lower than their real prices put them. Earlier
+     batches keep the price they were scored with, so the history and
+     stability panels mix the two until those batches leave the served
+     window."
 scoring:
   quality:
     method: llm-judge
@@ -47,11 +61,16 @@ scoring:
   cost:
     normalize_per_calls: 1000
     reference_max_usd_per_1k: 20.0   # published fixed scale, same idea.
-                                     # Raised from 10.0 on 2026-08-05: exa's
-                                     # verified cost ($17/1k) exceeded the old
-                                     # ceiling, flooring its axis at 0 — a
-                                     # scale a real provider sits beyond has
-                                     # stopped discriminating (PROJECT.md §5).
+                                     # Raised from 10.0 on 2026-08-05 because
+                                     # exa's stored cost ($17/1k) exceeded the
+                                     # old ceiling and floored its axis at 0.
+                                     # That figure was wrong: exa bills $7/1k
+                                     # (corrected 2026-12-21), so no measured
+                                     # provider is above $10 and the reason
+                                     # for 20 no longer holds. Left at 20
+                                     # here: moving the scale re-scores every
+                                     # provider and is its own decision
+                                     # (PROJECT.md §5, 2026-12-21).
   reliability:
     min_runs_per_pair: 3       # reliability needs repeated runs across days
   composite:                   # published weights for the human-readable ranking;

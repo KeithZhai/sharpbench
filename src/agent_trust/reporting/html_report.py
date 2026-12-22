@@ -306,9 +306,10 @@ def _hero_foot_html(siblings: list[dict[str, Any]] | None) -> str:
     """Under the verdict: why the answer can be trusted. Who pays is the
     first thing a reader of a ranking asks, so the answer stays on the
     landing view — one line, directly after the answer it qualifies. Nothing
-    else sits between the picks and the ranking except the caveats: the
-    install command moved to the masthead and the batch details to the
-    footer (declutter pass, 2026-11-24)."""
+    else sits between the picks and the ranking except a preview category's
+    banner: the install command moved to the masthead and the batch details
+    to the footer (declutter pass, 2026-11-24), and a published category's
+    caveats moved under the ranking table (2026-12-15, F-36)."""
     if not siblings:
         return ""
     return """
@@ -351,7 +352,7 @@ def _caveats_html(category: Category) -> str:
     # caveats travel unabridged in every recommend response.
     leads = " · ".join(html.escape(c.partition(" — ")[0]) for c in category.caveats)
     return (
-        f'<details class="{cls}"><summary><b>{heading}</b>'
+        f'<details class="{cls}" id="reading"><summary><b>{heading}</b>'
         f'<span class="cavleads">{leads}</span></summary><ul>{items}</ul></details>'
     )
 
@@ -376,6 +377,15 @@ def render_report(
 ) -> str:
     payload = build_payload(store, batch_id, category)
     data_json = json.dumps(payload).replace("</", "<\\/")
+    # Where the caveats go depends on what they are. A preview banner is a
+    # statement about the whole page and stays in the header, above every
+    # number. A published category's box is notes on reading the table, so
+    # it closes the ranking section, under the rows it is about (Rishabh,
+    # 2026-12-15, F-36): the qualifier a reader needs before the numbers is
+    # the verdict sentence, which is computed from the batch-to-batch
+    # ranges, and the "could be" ranks on each row.
+    caveats = _caveats_html(category)
+    preview = category.maturity != "published"
     return (
         _TEMPLATE.replace("__DATA__", data_json)
         .replace("__BRAND__", _brand_html(served=bool(siblings)))
@@ -388,7 +398,8 @@ def render_report(
         .replace("__NAV__", _nav_html(category.name, siblings))
         .replace("__HERO__", _hero_html(siblings, category.name))
         .replace("__HEROFOOT__", _hero_foot_html(siblings))
-        .replace("__CAVEATS__", _caveats_html(category))
+        .replace("__CAVEATS_TOP__", caveats if preview else "")
+        .replace("__CAVEATS_RANKING__", "" if preview else caveats)
     )
 
 
@@ -606,8 +617,9 @@ _TEMPLATE = r"""<title>__TITLE__</title>
   .meta { color: var(--label); font-size: var(--t-s); margin: 0; }
   .meta code { font-family: var(--mono); font-size: var(--t-s); }
 
-  /* Caveats sit under the headline, not above it: a reader should learn what
-     the page is before learning how to qualify it. */
+  /* One box, two places: a preview banner sits in the header under the
+     headline (a reader should learn what the page is before learning how to
+     qualify it); a published category's notes close the ranking section. */
   .caveats { margin: 18px 0 0; padding: 12px 16px; background: var(--surface);
     border: 1px solid var(--border); border-left: 3px solid var(--baseline);
     border-radius: 8px; }
@@ -636,7 +648,7 @@ _TEMPLATE = r"""<title>__TITLE__</title>
   .secnav a[aria-current="true"] { color: var(--ink); font-weight: 600;
     text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   /* anchored sections stop below the sticky row, not underneath it */
-  section, footer, #axes, #reasoning details { scroll-margin-top: 52px; }
+  section, footer, #axes, #reasoning details, #reading { scroll-margin-top: 52px; }
 
   section { margin-top: 56px; }
   h2 { font-family: var(--display); font-weight: 600; font-size: var(--t-h2);
@@ -1026,7 +1038,7 @@ __HERO__
     <p class="lead" id="verdict"></p>
     <div class="picks" id="picks" hidden></div>
 __HEROFOOT__
-    __CAVEATS__
+    __CAVEATS_TOP__
   </header>
 
   <nav class="secnav" id="secnav" aria-label="Sections" hidden></nav>
@@ -1054,6 +1066,7 @@ __HEROFOOT__
       <button class="copy" id="sharecopy" type="button" data-copy="" hidden
         title="Copy a link to this ranking at these weights">Copy link to this view</button>
     </div>
+    __CAVEATS_RANKING__
   </section>
 
   <div class="duo">
@@ -1776,8 +1789,8 @@ __HEROFOOT__
                     && providers.length > 1;
 
   // Quality vs cost, plotted raw — the per-point trade the composite blends
-  // away (exa holds near-best judged quality on this suite and ranks last
-  // blended, on price alone; prose said it, nothing drew it). Reads measured
+  // away (a provider can hold near-best judged quality and rank low blended
+  // on price alone; prose said it, nothing drew it). Reads measured
   // axis values, never score1, so the mirrored-formula invariant does not
   // reach it and the sliders never move it. Rebuilt at container width on
   // resize because its labels are real text at a fixed size.

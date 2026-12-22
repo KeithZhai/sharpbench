@@ -152,7 +152,7 @@ def test_agent_cta_carries_the_plain_prompt_invocation(category, store_and_batch
     assert ".cmd.prose pre { white-space: pre-wrap" in html
 
 
-def test_nothing_but_trust_and_caveats_sits_between_answer_and_ranking(
+def test_only_the_trust_line_sits_between_answer_and_ranking(
     category, store_and_batch
 ):
     """Declutter pass, 2026-11-24 (Rishabh: "why is this text block so high
@@ -160,17 +160,33 @@ def test_nothing_but_trust_and_caveats_sits_between_answer_and_ranking(
     header element along and stacked them under the picks: the trust line,
     the install command, the prompt disclosure, the instrument sentence, the
     batch line and the caveats — about 300px between the answer and the
-    ranking it summarises. Only the trust line and the caveats qualify the
-    answer, so only they stay; the command is one click away in the
-    masthead, and the instrument sentence and batch line are in the footer."""
+    ranking it summarises. The command is one click away in the masthead,
+    and the instrument sentence and batch line are in the footer.
+
+    The caveats stayed that day and went on 2026-12-15 (F-36): a published
+    category's box is notes on reading the table, so it closes the ranking
+    section, under the rows. What qualifies the answer before any number is
+    the verdict sentence and each row's "could be" ranks, both computed. A
+    preview banner is the exception and keeps its place in the header: the
+    test below holds it there."""
     store, batch_id = store_and_batch
     siblings = [{"name": "web-search", "maturity": "published", "providers": 5}]
     page = render_report(store, batch_id, category, siblings=siblings)
     body = page[page.index('<div class="wrap">'):]
     between = body[body.index('id="picks"'):body.index('id="ranking"')]
-    assert 'class="trust"' in between and '<details class="caveats' in between
-    for moved in ('id="herocta"', 'id="meta"', "quality scored by", "<pre"):
+    assert 'class="trust"' in between
+    for moved in (
+        "<details", 'id="herocta"', 'id="meta"', "quality scored by", "<pre",
+    ):
         assert moved not in between, moved
+    # the box is on the page once, inside the ranking section and after the
+    # rows and the weight controls it would otherwise push down
+    assert category.maturity == "published" and category.caveats
+    assert body.count('<details class="caveats"') == 1
+    ranking = body[body.index('<section id="ranking">'):body.index('<div class="duo">')]
+    box = ranking.index('<details class="caveats" id="reading">')
+    assert ranking.index('id="rankrows"') < ranking.index('id="wcustom"') < box
+    assert "Reading this ranking" in ranking[box:]
     # where they went: a masthead action that opens the use section...
     nav = body[body.index('<nav class="cats">'):body.index("</nav>")]
     assert '<a class="cta" href="#use">Use from your agent</a>' in nav
@@ -710,6 +726,10 @@ def test_masthead_nav_and_caveats_are_part_of_the_report(tmp_path):
     assert '<span class="tag">' not in body    # chip stays gone
     assert body.index('class="masthead"') < body.index("<h1>")
     assert body.index("<h1>") < body.index('<details class="caveats')
+    # a preview banner did not move down with the published box (F-36): it
+    # is a statement about the whole page, so it stays above every number
+    assert body.count('<details class="caveats') == 1
+    assert body.index('<details class="caveats preview"') < body.index('id="ranking"')
     # the preview banner folds like the published box (F-24) but keeps its
     # warn class and its full headline visible on the collapsed line
     assert 'class="caveats preview"' in body
