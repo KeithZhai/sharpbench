@@ -1,6 +1,6 @@
 # A category is a config, not code: task suite + scoring config.
 name: web-search
-providers: [brave, tavily, serper, exa, perplexity, nimble]
+providers: [brave, tavily, serper, exa, perplexity, nimble, octen]
 task_glob: tasks/web-search/*.yaml
 # What a task of this category carries. Declared, so a typo in a task file
 # fails at load with the task's name rather than as an adapter KeyError

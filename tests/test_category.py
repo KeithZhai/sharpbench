@@ -8,7 +8,7 @@ REPO_ROOT = Path(__file__).parent.parent
 def test_web_search_category_loads():
     category = load_category(REPO_ROOT / "categories" / "web-search.yaml")
     assert category.name == "web-search"
-    assert category.providers == ["brave", "tavily", "serper", "exa", "perplexity", "nimble"]
+    assert category.providers == ["brave", "tavily", "serper", "exa", "perplexity", "nimble", "octen"]
     assert len(category.tasks) == 50  # deliberate: suite size is published methodology
 
 
@@ -54,7 +54,9 @@ def test_code_execution_category_loads():
 def test_scraping_category_loads_with_input_blocks():
     category = load_category(REPO_ROOT / "categories" / "scraping.yaml")
     assert category.name == "scraping"
-    assert category.providers == ["firecrawl", "jina", "scrapingbee", "brightdata", "nimble-extract"]
+    assert category.providers == [
+        "firecrawl", "jina", "scrapingbee", "brightdata", "nimble-extract", "octen-extract",
+    ]
     for task in category.tasks:
         assert task.rubric.criteria, f"{task.id} has an empty rubric"
         assert task.input.get("url", "").startswith("http"), f"{task.id} needs a url"

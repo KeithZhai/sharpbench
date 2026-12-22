@@ -31,8 +31,8 @@ When not to:
 
 | Category | Providers | Task types | Cost unit |
 |---|---|---|---|
-| `web-search` | brave, exa, nimble, perplexity, serper, tavily | factual, multi-hop, niche, non-english, recent | call |
-| `scraping` | brightdata, firecrawl, jina, nimble-extract, scrapingbee | article, plaintext, static-docs, structured | call |
+| `web-search` | brave, exa, nimble, octen, perplexity, serper, tavily | factual, multi-hop, niche, non-english, recent | call |
+| `scraping` | brightdata, firecrawl, jina, nimble-extract, octen-extract, scrapingbee | article, plaintext, static-docs, structured | call |
 | `code-execution` | daytona, e2b, modal | compute, hello, network, packages, stdlib | second |
 
 Providers are listed alphabetically. The order here is not a ranking.

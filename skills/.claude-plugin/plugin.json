@@ -1,7 +1,7 @@
 {
   "name": "sharpbench",
   "displayName": "SharpBench",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Picks a web search API, a web scraping API or a code-execution sandbox from nightly benchmark measurements, under your own budget, latency limit, priorities and task type.",
   "author": {
     "name": "SharpBench",

@@ -794,8 +794,8 @@ def test_llms_txt_lists_categories_with_maturity(db_path):
     app = create_app(db_path=db_path, categories_dir=CATEGORIES)
     body = TestClient(app).get("/llms.txt").text
     assert "## Categories" in body
-    assert "- web-search (6 providers)" in body
-    assert "- scraping (5 providers)" in body
+    assert "- web-search (7 providers)" in body
+    assert "- scraping (6 providers)" in body
     # every shipped category is published, so no line carries the marker
     assert "PREVIEW" not in body
 

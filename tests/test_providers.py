@@ -437,3 +437,184 @@ def test_nimble_extract_failed_status_raises(monkeypatch):
     monkeypatch.setattr(nimble.httpx, "AsyncClient", lambda **k: _FakeClient(body))
     with pytest.raises(RuntimeError):
         asyncio.run(nimble.NimbleExtractAdapter().run_task(SCRAPE_TASK, timeout_s=5))
+
+
+class _RecordingClient(_FakeClient):
+    """A fake client that keeps what was posted, for adapters whose request
+    is the thing under test."""
+
+    def __init__(self, body=None, calls=None):
+        super().__init__(body)
+        self.calls = calls if calls is not None else []
+
+    async def post(self, url, **kwargs):
+        self.calls.append({"url": url, **kwargs})
+        return _FakeResponse(self._body)
+
+
+_OCTEN_SEARCH_BODY = {
+    "code": 0,
+    "msg": "success",
+    "request_id": "req_1",
+    "data": {
+        "query": "q",
+        "results": [
+            {"title": "A", "url": "https://a.example", "highlight": "excerpt a"},
+            {"title": "B", "url": "https://b.example", "highlight": None},
+        ],
+    },
+    "meta": {
+        "usage": {"num_search_queries": 1, "full_content_extra_count": 0},
+        "result_type": "standard",
+        "latency": 237,
+        "warning": "",
+    },
+}
+
+
+def test_octen_search_normalization(monkeypatch):
+    from agent_trust.providers import octen
+
+    monkeypatch.setenv("OCTEN_API_KEY", "secret-key")
+    calls = []
+    monkeypatch.setattr(
+        octen.httpx, "AsyncClient", lambda **k: _RecordingClient(_OCTEN_SEARCH_BODY, calls)
+    )
+    response = asyncio.run(octen.OctenSearchAdapter().run_task(TASK, timeout_s=5))
+
+    assert [r.snippet for r in response.results] == ["excerpt a", ""]  # null is not "None"
+    assert response.results[0].url == "https://a.example"
+    assert calls[0]["url"] == "https://api.octen.ai/search"
+    assert calls[0]["json"] == {"query": "q", "count": 10}
+    assert calls[0]["headers"] == {"x-api-key": "secret-key"}
+    assert "secret-key" not in str(response.request)
+
+
+def test_octen_premier_differs_from_search_only_by_endpoint_price_and_cap(monkeypatch):
+    """Two rows from one vendor are comparable only if nothing but the endpoint
+    separates them: same parameters, same parsing, each at its own price."""
+    from agent_trust.providers import octen
+
+    monkeypatch.setenv("OCTEN_API_KEY", "secret-key")
+    calls = []
+    monkeypatch.setattr(
+        octen.httpx, "AsyncClient", lambda **k: _RecordingClient(_OCTEN_SEARCH_BODY, calls)
+    )
+    response = asyncio.run(octen.OctenPremierAdapter().run_task(TASK, timeout_s=5))
+    assert calls[0]["url"] == "https://api.octen.ai/search-premier"
+    assert calls[0]["json"] == {"query": "q", "count": 10}
+    assert [r.title for r in response.results] == ["A", "B"]
+
+    search = build_adapter("octen").config()
+    premier = build_adapter("octen-premier").config()
+    assert search["params"] == premier["params"] == {"count": 10}
+    assert (search["cost_per_unit_usd"], premier["cost_per_unit_usd"]) == (0.001, 0.00375)
+    # each endpoint has its own documented limit (20 QPS and 2 QPS), so each
+    # declares its own cap, and a declared cap is persisted with every run
+    assert premier["max_concurrency"] == 1
+    assert search["max_concurrency"] == 2
+    assert "secret-key" not in str(search) + str(premier)
+
+
+@pytest.mark.parametrize("name, task", [("octen", TASK), ("octen-extract", SCRAPE_TASK)])
+def test_octen_error_code_in_a_200_body_raises(monkeypatch, name, task):
+    """Octen's status is a `code` in the body. A non-zero one that arrives
+    as HTTP 200 is a provider failure, not an empty result to be scored."""
+    from agent_trust.providers import octen
+
+    monkeypatch.setenv("OCTEN_API_KEY", "test")
+    body = {"code": 403, "msg": "Insufficient balance in account", "request_id": "req_2"}
+    monkeypatch.setattr(octen.httpx, "AsyncClient", lambda **k: _FakeClient(body))
+    with pytest.raises(RuntimeError, match="Insufficient balance"):
+        asyncio.run(build_adapter(name).run_task(task, timeout_s=5))
+
+
+def _octen_extract_body(item):
+    return {
+        "code": 0,
+        "msg": "success",
+        "request_id": "req_3",
+        "data": {"results": [item]},
+        "meta": {"usage": {"total_urls": 1, "successful_urls": 1}, "latency": 1832, "warning": ""},
+    }
+
+
+def test_octen_extract_normalization(monkeypatch):
+    from agent_trust.providers import octen
+
+    monkeypatch.setenv("OCTEN_API_KEY", "secret-key")
+    body = _octen_extract_body({
+        "url": "https://example.org/page",
+        "status": "success",
+        "resolved_mode": "standard",
+        "title": "Title",
+        "full_content": "# Title\n\nbody",
+        "highlights": None,
+        "time_last_crawled": "2026-12-21T06:00:00Z",
+    })
+    calls = []
+    monkeypatch.setattr(octen.httpx, "AsyncClient", lambda **k: _RecordingClient(body, calls))
+    adapter = octen.OctenExtractAdapter()
+    response = asyncio.run(adapter.run_task(SCRAPE_TASK, timeout_s=5))
+
+    assert len(response.results) == 1
+    assert response.results[0].content == "# Title\n\nbody"
+    assert response.results[0].title == "Title"
+    assert response.results[0].status_code is None  # Octen reports none for the target
+    assert calls[0]["url"] == "https://api.octen.ai/extract"
+    # the fixed configuration, fresh fetch included, is what was sent and
+    # what the snapshot says was sent
+    assert calls[0]["json"] == {
+        "urls": ["https://example.org/page"],
+        "mode": "standard",
+        "format": "markdown",
+        "max_age_seconds": 300,
+    }
+    assert adapter.config()["params"] == {
+        "mode": "standard", "format": "markdown", "max_age_seconds": 300,
+    }
+    assert "secret-key" not in str(response.request) + str(adapter.config())
+
+
+def test_octen_extract_failed_item_raises(monkeypatch):
+    """Extract answers HTTP 200 with code 0 when the one URL failed: the
+    failure is on the item. That is reliability data, not an empty document."""
+    from agent_trust.providers import octen
+
+    monkeypatch.setenv("OCTEN_API_KEY", "test")
+    body = _octen_extract_body({
+        "url": "https://example.org/page",
+        "status": "failed",
+        "error_message": "Extraction timed out after 30s",
+    })
+    monkeypatch.setattr(octen.httpx, "AsyncClient", lambda **k: _FakeClient(body))
+    with pytest.raises(RuntimeError, match="timed out"):
+        asyncio.run(octen.OctenExtractAdapter().run_task(SCRAPE_TASK, timeout_s=5))
+
+    monkeypatch.setattr(
+        octen.httpx, "AsyncClient",
+        lambda **k: _FakeClient({"code": 0, "msg": "success", "data": {"results": []}}),
+    )
+    with pytest.raises(RuntimeError, match="no result"):
+        asyncio.run(octen.OctenExtractAdapter().run_task(SCRAPE_TASK, timeout_s=5))
+
+
+def test_octen_adapters_need_the_key_and_premier_is_listed_nowhere(monkeypatch):
+    """One row per provider per category: `/search` is Octen's, by its own
+    recommendation. Premier stays registered for trials and out of every
+    category, because listing it is what puts it in front of `recommend`, and
+    the runner cannot yet pace calls under its 2 QPS limit."""
+    from agent_trust.providers.base import MissingAPIKeyError
+
+    monkeypatch.delenv("OCTEN_API_KEY", raising=False)
+    for name in ("octen", "octen-premier", "octen-extract"):
+        with pytest.raises(MissingAPIKeyError):
+            build_adapter(name)
+
+    listed = {
+        path.stem: load_category(path).providers
+        for path in sorted((REPO_ROOT / "categories").glob("*.yaml"))
+    }
+    assert "octen" in listed["web-search"]
+    assert "octen-extract" in listed["scraping"]
+    assert not any("octen-premier" in providers for providers in listed.values())

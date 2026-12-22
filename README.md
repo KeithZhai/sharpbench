@@ -174,11 +174,11 @@ Every score is reproducible, end to end:
   prompts here let you re-run the benchmark; they do not yet let you audit
   our stored runs.
 
-**web-search** (published): Brave, Tavily, Serper, Exa, Perplexity, Nimble, on a suite
+**web-search** (published): Brave, Tavily, Serper, Exa, Perplexity, Nimble, Octen, on a suite
 spanning factual lookup, recent events, niche/long-tail, multi-hop and
 non-English queries.
 
-**scraping** (published): Firecrawl, Jina Reader, ScrapingBee, Bright Data, Nimble Extract, on
+**scraping** (published): Firecrawl, Jina Reader, ScrapingBee, Bright Data, Nimble Extract, Octen Extract, on
 sixteen tasks across articles, structured/table-heavy pages, plaintext
 documents and static docs — robots-clean public pages, content pinned
 wherever the live web allows. Quality blends deterministic content checks
@@ -229,7 +229,7 @@ Full user guide — parameters, response fields, signing, caveats: **[USAGE.md](
 ## Status
 
 Early, and running. Three categories are live and all three are `published`
-— web-search (6 providers, 50 tasks), scraping (5 providers, 16 tasks) and
+— web-search (7 providers, 50 tasks), scraping (6 providers, 16 tasks) and
 code-execution (3 providers, 20 tasks) — benchmarked nightly from a
 datacenter. The outcome-report loop is built and has no outside reporters yet
 (see "Close the loop").

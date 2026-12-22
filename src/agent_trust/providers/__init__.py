@@ -14,6 +14,11 @@ from agent_trust.providers.jina import JinaAdapter
 from agent_trust.providers.scrapingbee import ScrapingBeeAdapter
 from agent_trust.providers.mock import MockAdapter
 from agent_trust.providers.nimble import NimbleExtractAdapter, NimbleSearchAdapter
+from agent_trust.providers.octen import (
+    OctenExtractAdapter,
+    OctenPremierAdapter,
+    OctenSearchAdapter,
+)
 from agent_trust.providers.perplexity import PerplexityAdapter
 from agent_trust.providers.sandboxes import (
     DaytonaAdapter,
@@ -34,12 +39,17 @@ REGISTRY: dict[str, type[ProviderAdapter]] = {
     "exa": ExaAdapter,
     "perplexity": PerplexityAdapter,
     "nimble": NimbleSearchAdapter,
+    "octen": OctenSearchAdapter,
+    # registered, in no category: one row per provider, and the runner
+    # cannot pace its 2 QPS limit (see the adapter)
+    "octen-premier": OctenPremierAdapter,
     # scraping
     "firecrawl": FirecrawlAdapter,
     "jina": JinaAdapter,
     "scrapingbee": ScrapingBeeAdapter,
     "brightdata": BrightDataAdapter,
     "nimble-extract": NimbleExtractAdapter,
+    "octen-extract": OctenExtractAdapter,
     # code-execution
     "e2b": E2BAdapter,
     "daytona": DaytonaAdapter,

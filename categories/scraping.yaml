@@ -1,4 +1,4 @@
-# Category 2. Five providers, sixteen tasks (expanded from the four-task
+# Category 2. Six providers, sixteen tasks (expanded from the four-task
 # Phase 1 suite 2026-08-14; self-hosted pinned fixtures remain the open half
 # of the target policy).
 # Target policy (docs/design-multi-category.md §6.1): public permissive pages
@@ -8,7 +8,7 @@
 # brightdata additionally needs BRIGHTDATA_ZONE; `run --skip-missing` warns and
 # continues without it, which is what nightly uses.
 name: scraping
-providers: [firecrawl, jina, scrapingbee, brightdata, nimble-extract]
+providers: [firecrawl, jina, scrapingbee, brightdata, nimble-extract, octen-extract]
 task_glob: tasks/scraping/*.yaml
 task_input:
   required: [url]

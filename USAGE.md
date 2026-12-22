@@ -234,8 +234,8 @@ is designed in.
 ## Current status & caveats
 
 This is an early service. Three categories are live, and all three are
-`published` in the sense above: web-search (6 providers, 50 tasks), scraping
-(5 providers, 16 tasks — quality blends deterministic content checks 50/50
+`published` in the sense above: web-search (7 providers, 50 tasks), scraping
+(6 providers, 16 tasks — quality blends deterministic content checks 50/50
 with the LLM judge), and code-execution (3 providers, 20 tasks — quality
 scored by deterministic assertions rather than an LLM judge).
 

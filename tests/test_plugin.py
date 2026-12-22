@@ -45,6 +45,8 @@ README = (PLUGIN_DIR / "README.md").read_text()
 # reused for different content.
 RELEASED = {
     "1.0.0": "83615ebd7cb7a69b25659b4f9fff38219133864929f9ac463896eaae62de52d7",
+    # 2026-12-22: octen and octen-extract added to the category table
+    "1.0.1": "51fc20bcd2dd11c9d69ef6cf7eac1a2011b6e4305b2b22c7a96d1d24ca3473a8",
 }
 
 # Keys of plugin.json the manifest reference defines, of the ones used here.
