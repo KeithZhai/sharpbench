@@ -618,3 +618,68 @@ def test_octen_adapters_need_the_key_and_premier_is_listed_nowhere(monkeypatch):
     assert "octen" in listed["web-search"]
     assert "octen-extract" in listed["scraping"]
     assert not any("octen-premier" in providers for providers in listed.values())
+
+
+class _RecordingGetClient(_FakeClient):
+    """A fake client that keeps what was sent with GET."""
+
+    def __init__(self, body=None, calls=None):
+        super().__init__(body)
+        self.calls = calls if calls is not None else []
+
+    async def get(self, url, **kwargs):
+        self.calls.append({"url": url, **kwargs})
+        return _FakeResponse(self._body)
+
+
+_TINYFISH_BODY = {
+    "query": "q",
+    "results": [
+        {"position": 1, "site_name": "a.example", "title": "A",
+         "url": "https://a.example", "snippet": "excerpt a"},
+        {"position": 2, "site_name": "b.example", "title": None,
+         "url": "https://b.example", "snippet": None},
+    ],
+    "total_results": 2,
+    "page": 0,
+}
+
+
+def test_tinyfish_normalization(monkeypatch):
+    from agent_trust.providers import tinyfish
+
+    monkeypatch.setenv("TINYFISH_API_KEY", "secret-key")
+    calls = []
+    monkeypatch.setattr(
+        tinyfish.httpx, "AsyncClient", lambda **k: _RecordingGetClient(_TINYFISH_BODY, calls)
+    )
+    response = asyncio.run(tinyfish.TinyFishAdapter().run_task(TASK, timeout_s=5))
+
+    assert [r.snippet for r in response.results] == ["excerpt a", ""]  # null is not "None"
+    assert [r.title for r in response.results] == ["A", ""]
+    assert response.results[0].url == "https://a.example"
+    assert calls[0]["url"] == "https://api.search.tinyfish.ai"
+    assert calls[0]["params"] == {"query": "q"}  # language is not forwarded
+    assert calls[0]["headers"] == {"X-API-Key": "secret-key"}
+    assert "secret-key" not in str(response.request)
+
+
+@pytest.mark.parametrize("body", [{"query": "q"}, {"results": None}, {"error": "x"}])
+def test_tinyfish_body_without_results_list_raises(monkeypatch, body):
+    from agent_trust.providers import tinyfish
+
+    monkeypatch.setenv("TINYFISH_API_KEY", "k")
+    monkeypatch.setattr(tinyfish.httpx, "AsyncClient", lambda **k: _FakeClient(body))
+    with pytest.raises(RuntimeError, match="no results list"):
+        asyncio.run(tinyfish.TinyFishAdapter().run_task(TASK, timeout_s=5))
+
+
+def test_tinyfish_needs_its_key_and_is_listed_nowhere(monkeypatch):
+    from agent_trust.providers import MissingAPIKeyError
+
+    monkeypatch.delenv("TINYFISH_API_KEY", raising=False)
+    with pytest.raises(MissingAPIKeyError):
+        build_adapter("tinyfish")
+    for name in ("web-search", "scraping", "code-execution"):
+        category = load_category(REPO_ROOT / "categories" / f"{name}.yaml")
+        assert "tinyfish" not in category.providers

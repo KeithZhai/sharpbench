@@ -1,0 +1,64 @@
+"""TinyFish Search (TinySearch) — web search at the API's defaults.
+
+Written 2026-12-27 from the published API reference
+(https://docs.tinyfish.ai/tinysearch/api/search) and trialled the same day
+from a laptop: 5/5 ok, every response in the documented shape. Registered,
+listed in no category: the category's own suite has not been run against it.
+"""
+
+from __future__ import annotations
+
+import httpx
+
+from agent_trust.harness.models import ProviderResponse, SearchResult, Task
+from agent_trust.providers.base import ProviderAdapter
+
+API_URL = "https://api.search.tinyfish.ai"
+ENV_VAR = "TINYFISH_API_KEY"
+
+
+class TinyFishAdapter(ProviderAdapter):
+    """TinySearch (`GET /`) with only a query, as an agent sends it.
+
+    The API has no result-count parameter; one call returns up to ten
+    results, the number every other web-search adapter here asks for. No
+    `language` or `location` is forwarded, as in every other adapter, so the
+    API's US/English default applies. `fetch` (page content) stays off: no
+    other web-search adapter here pulls whole pages.
+    """
+
+    name = "tinyfish"
+    cost_per_unit_usd = 0.005  # $5.00 / 1K calls
+    pricing_ref = "https://www.tinyfish.ai/pricing, read 2026-12-27 — TinySearch $0.005 per search"
+    # Rate limits depend on the account and are listed on the pricing page.
+    # Two in flight keeps a 50-task batch from bursting; not measured from
+    # the benchmark host.
+    max_concurrency = 2
+
+    def __init__(self) -> None:
+        self._api_key = self.require_env(self.name, ENV_VAR)
+
+    def config(self) -> dict:
+        return {**super().config(), "endpoint": API_URL, "params": {}}
+
+    async def run_task(self, task: Task, *, timeout_s: float) -> ProviderResponse:
+        params = {"query": task.input["query"]}
+        request = {"method": "GET", "url": API_URL, "params": params}
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            resp = await client.get(API_URL, params=params, headers={"X-API-Key": self._api_key})
+            resp.raise_for_status()
+            body = resp.json()
+
+        # A 200 without a `results` list is a failure, not an empty answer
+        # the judge would score.
+        if not isinstance(body, dict) or not isinstance(body.get("results"), list):
+            raise RuntimeError(f"{self.name} returned no results list")
+        results = [
+            SearchResult(
+                title=r.get("title") or "",
+                url=r.get("url") or "",
+                snippet=r.get("snippet") or "",
+            )
+            for r in body["results"]
+        ]
+        return ProviderResponse(request=request, raw_response=body, results=results)
