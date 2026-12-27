@@ -3,7 +3,7 @@
 Written 2026-12-27 from the published API reference
 (https://docs.tinyfish.ai/tinysearch/api/search). Registered, listed in no
 category: listing waits on a trial of the web-search suite from the
-benchmark host. TRIAL_NOTE
+benchmark host.
 """
 
 from __future__ import annotations
