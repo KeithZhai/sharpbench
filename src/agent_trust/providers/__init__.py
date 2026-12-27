@@ -44,7 +44,8 @@ REGISTRY: dict[str, type[ProviderAdapter]] = {
     # registered, in no category: one row per provider, and the runner
     # cannot pace its 2 QPS limit (see the adapter)
     "octen-premier": OctenPremierAdapter,
-    # registered, in no category until a nightly batch has measured it
+    # registered, in no category until the web-search suite has been
+    # trialled from the benchmark host
     "tinyfish": TinyFishAdapter,
     # scraping
     "firecrawl": FirecrawlAdapter,

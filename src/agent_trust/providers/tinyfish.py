@@ -1,9 +1,9 @@
 """TinyFish Search (TinySearch) — web search at the API's defaults.
 
 Written 2026-12-27 from the published API reference
-(https://docs.tinyfish.ai/tinysearch/api/search) and trialled the same day
-from a laptop: 5/5 ok, every response in the documented shape. Registered,
-listed in no category: the category's own suite has not been run against it.
+(https://docs.tinyfish.ai/tinysearch/api/search). Registered, listed in no
+category: listing waits on a trial of the web-search suite from the
+benchmark host. TRIAL_NOTE
 """
 
 from __future__ import annotations
@@ -29,10 +29,10 @@ class TinyFishAdapter(ProviderAdapter):
 
     name = "tinyfish"
     cost_per_unit_usd = 0.005  # $5.00 / 1K calls
-    pricing_ref = "https://www.tinyfish.ai/pricing, read 2026-12-27 — TinySearch $0.005 per search"
-    # Rate limits depend on the account and are listed on the pricing page.
-    # Two in flight keeps a 50-task batch from bursting; not measured from
-    # the benchmark host.
+    pricing_ref = "https://www.tinyfish.ai/pricing, read 2026-12-27 — TinySearch $5.00/1K searches"
+    # Not checked: the rate limit on the pricing page above against the
+    # runner's eight in flight. Not measured from the benchmark host. Two in
+    # flight is a placeholder until both are.
     max_concurrency = 2
 
     def __init__(self) -> None:
@@ -49,10 +49,16 @@ class TinyFishAdapter(ProviderAdapter):
             resp.raise_for_status()
             body = resp.json()
 
-        # A 200 without a `results` list is a failure, not an empty answer
+        # The reference documents errors as 4xx/5xx, which raise_for_status
+        # catches. It does not rule out an error in a 200, so a body with an
+        # `error` key or no `results` list is a failure, not an empty answer
         # the judge would score.
-        if not isinstance(body, dict) or not isinstance(body.get("results"), list):
-            raise RuntimeError(f"{self.name} returned no results list")
+        if (
+            not isinstance(body, dict)
+            or "error" in body
+            or not isinstance(body.get("results"), list)
+        ):
+            raise RuntimeError(f"{self.name} returned no results list: {str(body)[:200]}")
         results = [
             SearchResult(
                 title=r.get("title") or "",
