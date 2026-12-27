@@ -4,6 +4,12 @@ Written 2026-12-27 from the published API reference
 (https://docs.tinyfish.ai/tinysearch/api/search). Registered, listed in no
 category: listing waits on a trial of the web-search suite from the
 benchmark host.
+
+Trialled 2026-12-27 from a laptop into a scratch db: 50/50 ok on the
+web-search suite, no 429, 7 to 10 results a call (493 in all), every snippet
+non-empty at 28 to 200 characters (median 163). Snippets are short, as with
+Brave and Serper; nothing here is marked `render: body`. Not measured: the
+benchmark host, and judged quality.
 """
 
 from __future__ import annotations
